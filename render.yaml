@@ -1,0 +1,29 @@
+# Blueprint do Render para a API (Dashboard > New > Blueprint > este repositório).
+# Os segredos ficam com "sync: false": o Render pede os valores na criação e eles
+# nunca vão para o git.
+services:
+  - type: web
+    name: clinicflow-api
+    runtime: docker
+    plan: free
+    # Mesma região do banco no Neon (AWS us-east-1), para a latência API→banco ser baixa.
+    region: virginia
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    healthCheckPath: /actuator/health/liveness
+    # Só publica depois que o CI (GitHub Actions) passar.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/api/**
+    envVars:
+      - key: DATABASE_URL
+        sync: false # jdbc:postgresql://<host-do-neon>/clinicflow?sslmode=require
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # https://<seu-projeto>.vercel.app,https://<seu-projeto>-*.vercel.app
+      - key: DEMO_DAILY_RESET
+        value: "true"
