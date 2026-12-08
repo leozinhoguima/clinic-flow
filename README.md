@@ -2,7 +2,7 @@
 
 Sistema web de agendamento de consultas e procedimentos para clínicas, com **front-end em Next.js** e **API em Java/Spring Boot**.
 
-[![CI](https://github.com/OWNER/clinic-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/clinic-flow/actions/workflows/ci.yml)
+[![CI](https://github.com/leozinhoguima/clinic-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/leozinhoguima/clinic-flow/actions/workflows/ci.yml)
 
 - **Demo:** _link da Vercel após o deploy_
 - **Swagger da API:** _link do Render após o deploy_ `/docs`
