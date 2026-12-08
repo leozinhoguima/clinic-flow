@@ -4,8 +4,10 @@ Sistema web de agendamento de consultas e procedimentos para clínicas, com **fr
 
 [![CI](https://github.com/leozinhoguima/clinic-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/leozinhoguima/clinic-flow/actions/workflows/ci.yml)
 
-- **Demo:** _link da Vercel após o deploy_
-- **Swagger da API:** _link do Render após o deploy_ `/docs`
+- **Demo:** https://clinic-flow-leonardo-carrera-guimaraes-projects.vercel.app
+- **Swagger da API:** https://clinicflow-api-7q76.onrender.com/docs
+
+> A API fica no plano gratuito do Render e "dorme" sem acessos: o primeiro carregamento pode levar perto de um minuto, com a tela "Acordando o servidor…".
 
 > Ambiente de demonstração, sem login e com dados fictícios. As clínicas "Clínica Vida Plena" e "Centro Médico Aurora" não existem. Os dados são recriados todo dia.
 
@@ -322,12 +324,12 @@ Abra http://localhost:3000.
 
 | Parte | Onde | Como |
 | --- | --- | --- |
-| Banco | Neon (PostgreSQL gerenciado) | banco `clinicflow`; as migrations rodam na subida da API |
+| Banco | Neon (PostgreSQL gerenciado) | as migrations rodam na subida da API |
 | API | Render (plano gratuito, Docker) | `render.yaml` na raiz (Blueprint) + `apps/api/Dockerfile` |
 | Web | Vercel | Root Directory `apps/web`, variável `NEXT_PUBLIC_API_URL` |
 
 - **CI** (`.github/workflows/ci.yml`): a cada push roda `mvn verify` contra um PostgreSQL 18 de verdade, e lint, checagem de tipos e build no web. O Render só publica depois que o CI passa.
 - **Servidor dormindo**: no plano gratuito, a API dorme sem acessos e leva perto de um minuto para acordar. O web mostra "Acordando o servidor…" e tenta de novo sozinho, em vez de exibir erro.
 - **Reset diário da demo**: com `DEMO_DAILY_RESET=true`, a API recria os dados fictícios quando percebe que eles são de um dia anterior, na subida e a cada 30 minutos. Um cron às 4h não funcionaria, porque o servidor estaria dormindo. Isso também popula o banco vazio no primeiro deploy.
-- **Variáveis da API**: `DATABASE_URL` (`jdbc:postgresql://<host>/clinicflow?sslmode=require`), `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `CORS_ALLOWED_ORIGINS` (aceita curingas, como `https://clinic-flow-*.vercel.app` para os previews) e `DEMO_DAILY_RESET`.
+- **Variáveis da API**: `DATABASE_URL` (`jdbc:postgresql://<host-do-neon>/<banco>?sslmode=require`), `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `CORS_ALLOWED_ORIGINS` (aceita curingas, como `https://clinic-flow-*.vercel.app` para os previews) e `DEMO_DAILY_RESET`.
 - **Health check**: `/actuator/health/liveness`, que não consulta o banco, para a checagem do Render não manter o Neon acordado à toa.
