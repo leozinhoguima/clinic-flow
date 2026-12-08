@@ -34,6 +34,18 @@ server:
   error:
     include-stacktrace: never
 
+# Health check para o Render: /actuator/health/liveness responde sem tocar no
+# banco (assim a checagem não mantém o Neon acordado à toa). Só "health" fica exposto.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
 springdoc:
   swagger-ui:
     path: /docs
@@ -42,10 +54,13 @@ springdoc:
 
 clinicflow:
   cors:
-    # Lista separada por vírgula. Em produção: URL do web na Vercel.
+    # Lista separada por vírgula; aceita padrões, ex.: https://clinic-flow-*.vercel.app
+    # (deploys de preview da Vercel). Em produção: URL do web na Vercel.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
   demo:
     user-name: "Dra. Helena Silveira"
     user-role: "Diretoria Clínica"
     # Em produção (Render) ligamos para recriar os dados fictícios todo dia.
+    # Também cria os dados no primeiro deploy (banco vazio).
     daily-reset: ${DEMO_DAILY_RESET:false}
+    reset-zone: America/Sao_Paulo
