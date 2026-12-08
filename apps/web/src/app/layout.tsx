@@ -1,29 +1,32 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
+
+import { AppShell } from "@/components/layout/app-shell";
+import { ClinicProvider } from "@/components/clinic-context";
+import { Providers } from "@/components/providers";
+
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "ClinicFlow",
-  description: "Agendamento de consultas e procedimentos para clínicas",
+  title: { default: "ClinicFlow", template: "%s · ClinicFlow" },
+  description: "Agendamento de consultas e procedimentos para clínicas. Ambiente de demonstração com dados fictícios.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="pt-BR" className={`${jakarta.variable} h-full antialiased`}>
+      <body className="min-h-full font-sans">
+        <Providers>
+          <ClinicProvider>
+            <AppShell>{children}</AppShell>
+          </ClinicProvider>
+        </Providers>
+      </body>
     </html>
   );
 }
