@@ -17,8 +17,12 @@ spring:
       ddl-auto: validate
     properties:
       hibernate:
+        # Não usamos hibernate.jdbc.time_zone: ele converteria também os LocalTime
+        # da jornada (hora "de parede" da unidade), deslocando os horários.
+        # Instant já é gravado como instante absoluto em timestamptz.
         jdbc:
-          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -43,3 +47,5 @@ clinicflow:
   demo:
     user-name: "Dra. Helena Silveira"
     user-role: "Diretoria Clínica"
+    # Em produção (Render) ligamos para recriar os dados fictícios todo dia.
+    daily-reset: ${DEMO_DAILY_RESET:false}
