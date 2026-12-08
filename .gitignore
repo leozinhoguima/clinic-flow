@@ -1,0 +1,11 @@
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+
+# Segredos: nunca commitar
+.env
+.env.*
+!.env.example
+application-local.yml
