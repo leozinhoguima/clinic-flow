@@ -8,8 +8,8 @@ import { ErrorBox } from "@/components/ui/error-box";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
- * A API roda num plano gratuito que "dorme" sem uso e leva até ~1 minuto para
- * acordar. Enquanto a primeira resposta não chega, mostramos uma tela amigável
+ * A API roda num plano gratuito que "dorme" sem uso e leva de 1 a 2 minutos
+ * para acordar. Enquanto a primeira resposta não chega, mostramos uma tela amigável
  * em vez de um erro (o React Query continua tentando em segundo plano).
  *
  * Os {children} são SEMPRE renderizados (o Next valida a navegação instantânea
@@ -38,12 +38,12 @@ function WakeStatus() {
         <h1 className="text-xl font-semibold text-slate-900">Acordando o servidor…</h1>
         <p className="text-sm text-slate-600">
           A API desta demonstração fica num plano gratuito que hiberna quando ninguém usa. A primeira visita pode levar
-          até um minuto; depois disso tudo fica rápido.
+          de 1 a 2 minutos; depois disso tudo fica rápido.
         </p>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
           <div
             className="h-full rounded-full bg-brand-500 transition-[width] duration-1000"
-            style={{ width: `${Math.min(95, (seconds / 60) * 100)}%` }}
+            style={{ width: `${Math.min(95, (seconds / 90) * 100)}%` }}
           />
         </div>
         <p className="flex items-center gap-2 text-xs text-slate-500">

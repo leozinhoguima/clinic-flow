@@ -18,8 +18,9 @@ function makeQueryClient() {
         refetchOnWindowFocus: false,
         retry: (failureCount, error) => {
           if (!(error instanceof ApiError)) return failureCount < 1;
-          // Servidor dormindo/sem resposta: insiste (~1 min). Erro de regra (4xx): não adianta repetir.
-          return error.isRetryable ? failureCount < 12 : error.status >= 500 && failureCount < 1;
+          // Servidor dormindo/sem resposta: insiste por ~4 min (no plano gratuito do Render a
+          // API leva 1 a 2 min para subir). Erro de regra (4xx): não adianta repetir.
+          return error.isRetryable ? failureCount < 40 : error.status >= 500 && failureCount < 1;
         },
         retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 6000),
       },
