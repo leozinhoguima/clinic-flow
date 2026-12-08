@@ -41,10 +41,14 @@ docker exec postgres psql -U postgres   -c "CREATE ROLE clinicflow LOGIN PASSWOR
 ```bash
 cd apps/api
 cp application-example.yml application-local.yml   # preencha a senha do usuário clinicflow
-./mvnw spring-boot:run                               # no Windows: mvnw.cmd spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=seed   # no Windows: mvnw.cmd ...
 ```
 
-Na subida, o Flyway aplica as migrations de `src/main/resources/db/migration`.
+Na subida, o Flyway aplica as migrations de `src/main/resources/db/migration` e o perfil `seed`
+**apaga e recria** os dados fictícios (2 clínicas, unidades em fusos diferentes, profissionais,
+pacientes e agendamentos de ontem até daqui a 7 dias). Sem o perfil, a API sobe com os dados que já existem.
+
+Testes: `./mvnw verify` (regras de negócio com JUnit/Mockito + um teste que sobe a aplicação contra o banco).
 Swagger UI: http://localhost:8080/docs
 
 ### 3. Web (porta 3000)
