@@ -15,7 +15,8 @@ interface Props {
   date: string;
   typeFilter: AppointmentType | null;
   now: Date;
-  onFreeSlot: (professionalId: string, startsAt: string) => void;
+  /** freeMinutes = tamanho do espaço livre contínuo a partir do horário clicado. */
+  onFreeSlot: (professionalId: string, startsAt: string, freeMinutes: number) => void;
   onAppointment: (appointmentId: string) => void;
 }
 
@@ -80,14 +81,14 @@ export function ProfessionalCard({ professional: p, timeZone, date, typeFilter, 
           <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">Sem jornada neste dia.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-2">
-            {p.slots.map((slot) => (
+            {p.slots.map((slot, index) => (
               <li key={`${slot.kind}-${slot.startsAt}`}>
                 <SlotBlock
                   slot={slot}
                   timeZone={timeZone}
                   dimmed={Boolean(typeFilter && slot.appointment && slot.appointment.type !== typeFilter)}
                   onClick={() => {
-                    if (slot.kind === "FREE") onFreeSlot(p.id, slot.startsAt);
+                    if (slot.kind === "FREE") onFreeSlot(p.id, slot.startsAt, freeRunMinutes(p.slots, index));
                     if (slot.appointment) onAppointment(slot.appointment.id);
                   }}
                 />
@@ -98,6 +99,15 @@ export function ProfessionalCard({ professional: p, timeZone, date, typeFilter, 
       </section>
     </article>
   );
+}
+
+/** A grade corta o tempo livre em blocos de até 30 min; aqui somamos os blocos livres seguidos. */
+function freeRunMinutes(slots: AgendaSlot[], from: number): number {
+  let end = slots[from].endsAt;
+  for (let i = from + 1; i < slots.length && slots[i].kind === "FREE" && slots[i].startsAt === end; i++) {
+    end = slots[i].endsAt;
+  }
+  return Math.round((new Date(end).getTime() - new Date(slots[from].startsAt).getTime()) / 60000);
 }
 
 function SlotBlock({

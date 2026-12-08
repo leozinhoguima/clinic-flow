@@ -19,6 +19,8 @@ import { SlotPicker } from "./slot-picker";
 export interface NewAppointmentPrefill {
   professionalId?: string;
   startsAt?: string;
+  /** Espaço livre a partir de startsAt: escolhemos o primeiro serviço que cabe nele. */
+  freeMinutes?: number;
 }
 
 interface Props {
@@ -41,7 +43,11 @@ interface Props {
 export function NewAppointmentPanel({ clinicId, unit, date: initialDate, professionals, prefill, onClose, onCreated }: Props) {
   const [professionalId, setProfessionalId] = useState(prefill.professionalId ?? professionals[0]?.id ?? "");
   const professional = professionals.find((p) => p.id === professionalId);
-  const [serviceId, setServiceId] = useState(professional?.services[0]?.id ?? "");
+  const [serviceId, setServiceId] = useState(() => {
+    const services = professional?.services ?? [];
+    const fits = prefill.freeMinutes ? services.find((s) => s.durationMinutes <= prefill.freeMinutes!) : undefined;
+    return (fits ?? services[0])?.id ?? "";
+  });
   const service = professional?.services.find((s) => s.id === serviceId);
   const [type, setType] = useState<AppointmentType>(typeOfService(service?.name));
   const [date, setDate] = useState(initialDate);

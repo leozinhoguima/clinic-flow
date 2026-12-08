@@ -202,8 +202,8 @@ function Agenda({ clinic, unit }: { clinic: Clinic; unit: Unit }) {
               date={date}
               typeFilter={typeFilter}
               now={now}
-              onFreeSlot={(professionalId, startsAt) =>
-                setPanel({ kind: "new", prefill: { professionalId, startsAt }, key: Date.now() })
+              onFreeSlot={(professionalId, startsAt, freeMinutes) =>
+                setPanel({ kind: "new", prefill: { professionalId, startsAt, freeMinutes }, key: Date.now() })
               }
               onAppointment={(id) => setPanel({ kind: "appointment", id })}
             />
