@@ -16,8 +16,11 @@ function makeQueryClient() {
       queries: {
         staleTime: 20_000,
         refetchOnWindowFocus: false,
-        retry: (failureCount, error) =>
-          error instanceof ApiError && error.isRetryable ? failureCount < 12 : failureCount < 1,
+        retry: (failureCount, error) => {
+          if (!(error instanceof ApiError)) return failureCount < 1;
+          // Servidor dormindo/sem resposta: insiste (~1 min). Erro de regra (4xx): não adianta repetir.
+          return error.isRetryable ? failureCount < 12 : error.status >= 500 && failureCount < 1;
+        },
         retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 6000),
       },
       mutations: { retry: false },

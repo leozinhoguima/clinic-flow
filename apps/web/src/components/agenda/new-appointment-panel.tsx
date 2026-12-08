@@ -9,10 +9,10 @@ import { ErrorBox } from "@/components/ui/error-box";
 import { Field, SidePanel, inputClass, primaryButton, secondaryButton } from "@/components/ui/side-panel";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api/client";
-import { useCreateAppointment, useInsurancePlans } from "@/lib/api/queries";
-import type { AgendaProfessional, Appointment, AppointmentType, Patient, Service, Unit } from "@/lib/api/types";
-import { formatDateTime, formatLongDate, inOtherZone, browserTimeZone, zoneCity } from "@/lib/datetime";
-import { TYPE_LABEL, cn, formatPrice } from "@/lib/format";
+import { useAvailability, useCreateAppointment, useInsurancePlans } from "@/lib/api/queries";
+import type { AgendaProfessional, Appointment, AppointmentType, Patient, Unit } from "@/lib/api/types";
+import { browserTimeZone, formatDateTime, formatLongDate, formatTime, inOtherZone, zoneCity } from "@/lib/datetime";
+import { TYPE_LABEL, cn, formatPrice, typeOfService } from "@/lib/format";
 
 import { SlotPicker } from "./slot-picker";
 
@@ -31,13 +31,6 @@ interface Props {
   onCreated: (appointment: Appointment) => void;
 }
 
-function defaultType(service: Service | undefined): AppointmentType {
-  if (!service) return "PRESENCIAL";
-  if (service.name.startsWith("Tele")) return "TELEMEDICINA";
-  if (service.name.startsWith("Retorno")) return "RETORNO";
-  return "PRESENCIAL";
-}
-
 /**
  * Painel "Novo Agendamento". O estado inicial vem do bloco clicado na grade
  * (profissional + horário); o componente é recriado (key) a cada abertura.
@@ -50,7 +43,7 @@ export function NewAppointmentPanel({ clinicId, unit, date: initialDate, profess
   const professional = professionals.find((p) => p.id === professionalId);
   const [serviceId, setServiceId] = useState(professional?.services[0]?.id ?? "");
   const service = professional?.services.find((s) => s.id === serviceId);
-  const [type, setType] = useState<AppointmentType>(defaultType(service));
+  const [type, setType] = useState<AppointmentType>(typeOfService(service?.name));
   const [date, setDate] = useState(initialDate);
   const [startsAt, setStartsAt] = useState<string | null>(prefill.startsAt ?? null);
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -60,11 +53,16 @@ export function NewAppointmentPanel({ clinicId, unit, date: initialDate, profess
 
   const plans = useInsurancePlans(clinicId);
   const create = useCreateAppointment(clinicId);
+  // Mesma consulta do SlotPicker (o React Query reaproveita o cache): o horário
+  // vindo da grade pode não caber no serviço escolhido (ex.: 30 min livres e um
+  // serviço de 40 min), e aí avisamos antes de enviar.
+  const availability = useAvailability(clinicId, { professionalId, unitId: unit.id, serviceId, date });
+  const slotFits = !startsAt || !availability.data || availability.data.slots.some((s) => s.startsAt === startsAt);
 
   // Convênio: por padrão, o do paciente; o usuário pode trocar.
   const insurancePlanId = insuranceChoice ?? patient?.insurancePlan?.id ?? "";
   const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {};
-  const canSubmit = Boolean(professional && service && startsAt && patient) && !create.isPending;
+  const canSubmit = Boolean(professional && service && startsAt && patient && slotFits) && !create.isPending;
   const browserZone = browserTimeZone();
   const elsewhere = startsAt ? inOtherZone(startsAt, unit.timezone, browserZone) : null;
 
@@ -72,13 +70,13 @@ export function NewAppointmentPanel({ clinicId, unit, date: initialDate, profess
     const p = professionals.find((x) => x.id === id);
     setProfessionalId(id);
     setServiceId(p?.services[0]?.id ?? "");
-    setType(defaultType(p?.services[0]));
+    setType(typeOfService(p?.services[0]?.name));
     setStartsAt(null);
   };
 
   const changeService = (id: string) => {
     setServiceId(id);
-    setType(defaultType(professional?.services.find((s) => s.id === id)));
+    setType(typeOfService(professional?.services.find((s) => s.id === id)?.name));
     setStartsAt(null);
   };
 
@@ -205,6 +203,12 @@ export function NewAppointmentPanel({ clinicId, unit, date: initialDate, profess
               onChange={setStartsAt}
             />
           </div>
+          {!slotFits && startsAt && (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              O horário {formatTime(startsAt, unit.timezone)} não comporta {service?.name ?? "este serviço"} (
+              {service?.durationMinutes} min). Escolha um dos horários acima ou outro serviço.
+            </p>
+          )}
         </Field>
 
         <Field

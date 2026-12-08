@@ -45,8 +45,9 @@ export function ClinicProvider({ children }: { children: ReactNode }) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
 
+  const { data, status, error, refetch } = query;
   const value = useMemo<ClinicContextValue>(() => {
-    const clinics = query.data ?? [];
+    const clinics = data ?? [];
     const saved = parse(stored);
     const clinic = clinics.find((c) => c.id === saved?.clinicId) ?? clinics[0];
     const unit = clinic?.units.find((u) => u.id === saved?.unitId) ?? clinic?.units[0];
@@ -55,11 +56,11 @@ export function ClinicProvider({ children }: { children: ReactNode }) {
       clinic,
       unit,
       select,
-      status: query.status,
-      error: query.error,
-      retry: () => void query.refetch(),
+      status,
+      error,
+      retry: () => void refetch(),
     };
-  }, [query, stored, select]);
+  }, [data, status, error, refetch, stored, select]);
 
   return <ClinicContext.Provider value={value}>{children}</ClinicContext.Provider>;
 }

@@ -76,3 +76,13 @@ export const TONE_STYLES: Record<SlotTone, { block: string; dot: string; badge: 
 export function cn(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
 }
+
+/**
+ * Tipo sugerido para um serviço. O catálogo não tem campo de tipo: a convenção
+ * do seed é o nome começar com "Tele" (telemedicina) ou "Retorno".
+ */
+export function typeOfService(serviceName: string | undefined): AppointmentType {
+  if (serviceName?.startsWith("Tele")) return "TELEMEDICINA";
+  if (serviceName?.startsWith("Retorno")) return "RETORNO";
+  return "PRESENCIAL";
+}

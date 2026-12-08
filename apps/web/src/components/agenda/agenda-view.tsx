@@ -20,7 +20,7 @@ import {
   utcOffsetLabel,
   zoneCity,
 } from "@/lib/datetime";
-import { TONE_STYLES, TYPE_LABEL, cn } from "@/lib/format";
+import { TONE_STYLES, TYPE_LABEL, cn, typeOfService } from "@/lib/format";
 
 import { AppointmentPanel } from "./appointment-panel";
 import { NewAppointmentPanel, type NewAppointmentPrefill } from "./new-appointment-panel";
@@ -70,7 +70,7 @@ function Agenda({ clinic, unit }: { clinic: Clinic; unit: Unit }) {
   const visible = (data?.professionals ?? []).filter(
     (p) =>
       (!specialtyId || p.specialty.id === specialtyId) &&
-      (!typeFilter || p.slots.some((s) => s.appointment?.type === typeFilter) || p.services.some((s) => matchesType(s.name, typeFilter))),
+      (!typeFilter || p.slots.some((s) => s.appointment?.type === typeFilter) || p.services.some((s) => typeOfService(s.name) === typeFilter)),
   );
 
   if (agenda.isPending) return <CenteredSpinner />;
@@ -239,12 +239,6 @@ function Agenda({ clinic, unit }: { clinic: Clinic; unit: Unit }) {
       <Toast message={toast.message} />
     </div>
   );
-}
-
-function matchesType(serviceName: string, type: AppointmentType): boolean {
-  if (type === "TELEMEDICINA") return serviceName.startsWith("Tele");
-  if (type === "RETORNO") return serviceName.startsWith("Retorno");
-  return !serviceName.startsWith("Tele");
 }
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
