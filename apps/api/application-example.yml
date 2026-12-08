@@ -1,10 +1,12 @@
 # Copie este arquivo para apps/api/application-local.yml e preencha a senha.
 # O application-local.yml está no .gitignore: nunca commite senhas.
 #
+# Recomendado: um usuário dedicado, dono só do banco do projeto (veja o README).
+#
 # Alternativa: defina as variáveis de ambiente DATABASE_URL, DATABASE_USERNAME,
 # DATABASE_PASSWORD e CORS_ALLOWED_ORIGINS (é o que usamos em produção).
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/clinicflow
-    username: postgres
-    password:
+    username: clinicflow
+    password: ''   # entre aspas simples: senhas com # @ & * % quebram o YAML sem aspas

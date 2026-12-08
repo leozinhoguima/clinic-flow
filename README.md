@@ -27,17 +27,20 @@ Se você não tiver um, suba um com Docker:
 docker run -d --name postgres -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:18
 ```
 
-Crie o banco do projeto:
+Crie o banco do projeto e um usuário dedicado, dono só desse banco (a API não usa o superusuário):
 
 ```bash
 docker exec postgres createdb -U postgres clinicflow
+docker exec postgres psql -U postgres   -c "CREATE ROLE clinicflow LOGIN PASSWORD 'escolha-uma-senha'"   -c "ALTER DATABASE clinicflow OWNER TO clinicflow"
 ```
+
+> A extensão `btree_gist` é "trusted": o dono do banco consegue criá-la pelas migrations sem ser superusuário, igual ao que acontece no Neon em produção.
 
 ### 2. API (porta 8080)
 
 ```bash
 cd apps/api
-cp application-example.yml application-local.yml   # preencha a senha do banco
+cp application-example.yml application-local.yml   # preencha a senha do usuário clinicflow
 ./mvnw spring-boot:run                               # no Windows: mvnw.cmd spring-boot:run
 ```
 
