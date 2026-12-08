@@ -4,7 +4,7 @@ Sistema web de agendamento de consultas e procedimentos para clínicas, com **fr
 
 [![CI](https://github.com/leozinhoguima/clinic-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/leozinhoguima/clinic-flow/actions/workflows/ci.yml)
 
-- **Demo:** https://clinic-flow-leonardo-carrera-guimaraes-projects.vercel.app
+- **Demo:** https://clinic-flow-seven-ashen.vercel.app
 - **Swagger da API:** https://clinicflow-api-7q76.onrender.com/docs
 
 > A API fica no plano gratuito do Render e "dorme" sem acessos: o primeiro carregamento pode levar perto de um minuto, com a tela "Acordando o servidor…".
