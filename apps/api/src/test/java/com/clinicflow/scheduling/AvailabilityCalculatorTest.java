@@ -52,6 +52,28 @@ class AvailabilityCalculatorTest {
         }
 
         @Test
+        void alsoOffersTheMomentAnAppointmentEndsEvenOffTheStep() {
+            // Consulta 08:00–08:20: o horário 08:20 está fora do passo de 15 min, mas precisa ser oferecido.
+            List<InstantRange> busy = List.of(new InstantRange(at(8, 0), at(8, 20)));
+            List<InstantRange> slots = AvailabilityCalculator.freeSlots(DAY, SAO_PAULO, List.of(SHIFT), busy,
+                    Duration.ofMinutes(30), Duration.ofMinutes(15), LONG_AGO);
+
+            assertThat(slots).extracting(InstantRange::start)
+                    .startsWith(at(8, 20), at(8, 30))
+                    .doesNotContain(at(8, 0), at(8, 15));
+        }
+
+        @Test
+        void offersTheLatestStartThatStillFitsBeforeTheNextAppointment() {
+            // Livre 08:00–08:50 (consulta às 08:50): um serviço de 20 min pode começar às 08:30 (fim colado).
+            List<InstantRange> busy = List.of(new InstantRange(at(8, 50), at(9, 30)));
+            List<InstantRange> slots = AvailabilityCalculator.freeSlots(DAY, SAO_PAULO, List.of(SHIFT), busy,
+                    Duration.ofMinutes(20), Duration.ofMinutes(60), LONG_AGO);
+
+            assertThat(slots).extracting(InstantRange::start).contains(at(8, 0), at(8, 30), at(9, 30), at(9, 40));
+        }
+
+        @Test
         void skipsBusyTimesAndThePast() {
             List<InstantRange> busy = List.of(new InstantRange(at(8, 30), at(9, 0)));
             List<InstantRange> slots = AvailabilityCalculator.freeSlots(DAY, SAO_PAULO, List.of(SHIFT), busy,
@@ -125,7 +147,7 @@ class AvailabilityCalculatorTest {
             var entries = AvailabilityCalculator.dayTimeline(DAY, SAO_PAULO, List.of(SHIFT),
                     Map.of(appointmentId, new InstantRange(at(8, 15), at(9, 0))),
                     Map.of(new InstantRange(at(11, 0), at(12, 0)), "Reunião"),
-                    Duration.ofMinutes(30), LONG_AGO);
+                    Duration.ofMinutes(30), Duration.ofMinutes(10), LONG_AGO);
 
             assertThat(entries).extracting(e -> e.kind() + "@" + TimeZones.toLocal(e.range().start(), SAO_PAULO).toLocalTime())
                     .containsExactly(
@@ -138,9 +160,20 @@ class AvailabilityCalculatorTest {
         }
 
         @Test
+        void leftoversShorterThanTheShortestServiceAreHidden() {
+            // Consulta 08:00–08:50 deixa uma sobra de 10 min até 09:00: com serviço mínimo de 20 min, não aparece.
+            var entries = AvailabilityCalculator.dayTimeline(DAY, SAO_PAULO, List.of(DayShift.of(LocalTime.of(8, 0), LocalTime.of(9, 30))),
+                    Map.of(UUID.randomUUID(), new InstantRange(at(8, 0), at(8, 50))), Map.of(),
+                    Duration.ofMinutes(30), Duration.ofMinutes(20), LONG_AGO);
+
+            assertThat(entries).extracting(e -> e.kind() + "@" + TimeZones.toLocal(e.range().start(), SAO_PAULO).toLocalTime())
+                    .containsExactly("APPOINTMENT@08:00", "FREE@08:50");
+        }
+
+        @Test
         void freeTimeBeforeNowIsMarkedAsPast() {
             var entries = AvailabilityCalculator.dayTimeline(DAY, SAO_PAULO, List.of(DayShift.of(LocalTime.of(8, 0), LocalTime.of(9, 0))),
-                    Map.of(), Map.of(), Duration.ofMinutes(30), at(8, 40));
+                    Map.of(), Map.of(), Duration.ofMinutes(30), Duration.ofMinutes(10), at(8, 40));
 
             assertThat(entries).extracting(TimelineEntry::kind)
                     .containsExactly(TimelineEntry.Kind.PAST, TimelineEntry.Kind.PAST);

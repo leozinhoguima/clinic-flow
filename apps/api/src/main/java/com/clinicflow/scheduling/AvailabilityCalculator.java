@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -24,8 +25,8 @@ import java.util.UUID;
  */
 public final class AvailabilityCalculator {
 
-    /** Blocos livres menores que isso não aparecem na grade (sobras de minutos). */
-    static final Duration MIN_FREE_BLOCK = Duration.ofMinutes(10);
+    /** Sobra mínima padrão quando o profissional não tem serviço cadastrado. */
+    public static final Duration DEFAULT_MIN_FREE_BLOCK = Duration.ofMinutes(10);
 
     private AvailabilityCalculator() {
     }
@@ -50,8 +51,17 @@ public final class AvailabilityCalculator {
     }
 
     /**
-     * Horários em que um serviço de {@code duration} cabe inteiro, testando inícios
-     * a cada {@code step} a partir do começo de cada janela.
+     * Horários em que um serviço de {@code duration} cabe inteiro. Os inícios
+     * testados são:
+     * <ul>
+     *   <li>a cada {@code step} a partir do começo de cada janela;</li>
+     *   <li>o fim de cada ocupação (consulta ou bloqueio): logo depois de uma
+     *       consulta de 20 min às 16:20, "16:40" precisa ser oferecido, mesmo fora
+     *       do passo de 15 min;</li>
+     *   <li>o último início que ainda cabe antes de cada ocupação e antes do fim da
+     *       janela (encaixe colado na próxima consulta).</li>
+     * </ul>
+     * Assim, todo espaço livre em que o serviço cabe tem pelo menos uma opção.
      *
      * @param busy agendamentos que ocupam horário + bloqueios (tudo junto)
      */
@@ -59,9 +69,18 @@ public final class AvailabilityCalculator {
                                                List<InstantRange> busy, Duration duration, Duration step, Instant now) {
         List<InstantRange> slots = new ArrayList<>();
         for (InstantRange window : workingWindows(date, zone, shifts)) {
-            for (Instant start = window.start(); !start.plus(duration).isAfter(window.end()); start = start.plus(step)) {
+            TreeSet<Instant> starts = new TreeSet<>();
+            for (Instant start = window.start(); start.isBefore(window.end()); start = start.plus(step)) {
+                starts.add(start);
+            }
+            starts.add(window.end().minus(duration));
+            for (InstantRange b : busy) {
+                starts.add(b.end());
+                starts.add(b.start().minus(duration));
+            }
+            for (Instant start : starts) {
                 InstantRange candidate = InstantRange.of(start, duration);
-                if (!start.isBefore(now) && busy.stream().noneMatch(candidate::overlaps)) {
+                if (window.contains(candidate) && !start.isBefore(now) && busy.stream().noneMatch(candidate::overlaps)) {
                     slots.add(candidate);
                 }
             }
@@ -102,11 +121,13 @@ public final class AvailabilityCalculator {
      *
      * @param appointments agendamentos a exibir (id → horário)
      * @param blocks       bloqueios (horário → motivo)
+     * @param minFree      blocos livres menores que isso não aparecem (ex.: o serviço
+     *                     mais curto do profissional: uma sobra de 10 min não cabe nada)
      */
     public static List<TimelineEntry> dayTimeline(LocalDate date, ZoneId zone, List<DayShift> shifts,
                                                   Map<UUID, InstantRange> appointments,
                                                   Map<InstantRange, String> blocks,
-                                                  Duration gridStep, Instant now) {
+                                                  Duration gridStep, Duration minFree, Instant now) {
         List<TimelineEntry> entries = new ArrayList<>();
         appointments.forEach((id, range) -> entries.add(new TimelineEntry(TimelineEntry.Kind.APPOINTMENT, range, id, null)));
 
@@ -150,7 +171,7 @@ public final class AvailabilityCalculator {
                         .filter(s -> s.isAfter(at)).min(Comparator.naturalOrder()).orElse(window.end());
                 Instant end = min(min(nextBusyStart, window.end()), at.plus(gridStep));
                 InstantRange free = new InstantRange(at, end);
-                if (free.duration().compareTo(MIN_FREE_BLOCK) >= 0) {
+                if (free.duration().compareTo(minFree) >= 0) {
                     TimelineEntry.Kind kind = at.isBefore(now) ? TimelineEntry.Kind.PAST : TimelineEntry.Kind.FREE;
                     entries.add(new TimelineEntry(kind, free, null, null));
                 }

@@ -138,9 +138,13 @@ public class AgendaService {
             Map<InstantRange, String> blockRanges = new HashMap<>();
             blocksByProfessional.getOrDefault(p.getId(), List.of()).forEach(b -> blockRanges.put(b.toRange(), b.getReason()));
 
+            List<ServiceResponse> services = servicesByProfessional.getOrDefault(p.getId(), List.of());
+            Duration minFree = services.stream().map(sv -> Duration.ofMinutes(sv.durationMinutes()))
+                    .min(Comparator.naturalOrder()).orElse(AvailabilityCalculator.DEFAULT_MIN_FREE_BLOCK);
+
             Map<UUID, Appointment> appsById = apps.stream().collect(Collectors.toMap(Appointment::getId, Function.identity()));
             List<AgendaSlot> slots = AvailabilityCalculator
-                    .dayTimeline(day, unit.getZone(), shifts, appRanges, blockRanges, GRID_STEP, now).stream()
+                    .dayTimeline(day, unit.getZone(), shifts, appRanges, blockRanges, GRID_STEP, minFree, now).stream()
                     .map(e -> new AgendaSlot(e.kind(), e.range().start(), e.range().end(), e.label(),
                             e.appointmentId() == null ? null : AppointmentResponse.from(appsById.get(e.appointmentId()), null)))
                     .toList();
@@ -155,7 +159,7 @@ public class AgendaService {
                     new IdName(p.getSpecialty().getId(), p.getSpecialty().getName()), room,
                     ws.stream().map(w -> new ShiftResponse(w.getStartTime(), w.getEndTime(),
                             w.getBreakStart().orElse(null), w.getBreakEnd().orElse(null))).toList(),
-                    servicesByProfessional.getOrDefault(p.getId(), List.of()), onDuty, free, slots));
+                    services, onDuty, free, slots));
         }
 
         Summary summary = new Summary(cards.size(),
