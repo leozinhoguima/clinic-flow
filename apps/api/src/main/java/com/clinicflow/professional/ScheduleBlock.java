@@ -1,6 +1,7 @@
 package com.clinicflow.professional;
 
 import com.clinicflow.shared.persistence.BaseEntity;
+import com.clinicflow.shared.time.InstantRange;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -44,4 +45,8 @@ public class ScheduleBlock extends BaseEntity {
     public Instant getStartsAt() { return startsAt; }
     public Instant getEndsAt() { return endsAt; }
     public String getReason() { return reason; }
+
+    public InstantRange toRange() {
+        return new InstantRange(startsAt, endsAt);
+    }
 }
