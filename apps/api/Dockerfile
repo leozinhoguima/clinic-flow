@@ -18,8 +18,10 @@ WORKDIR /app
 RUN addgroup -S spring && adduser -S -G spring -u 1001 spring
 COPY --from=build /app/app.jar app.jar
 USER spring
-# Plano gratuito do Render = 512 MB: a JVM usa até 75% disso, com GC simples
-# (menos memória e threads) e pilhas menores.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError"
+# Plano gratuito do Render = 512 MB e pouca CPU: a JVM usa até 75% da memória,
+# com GC simples (menos memória e threads) e pilhas menores. TieredStopAtLevel=1
+# usa só o compilador rápido (C1): a subida fica mais curta, que é o que importa
+# num servidor que dorme e acorda o tempo todo.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -Xss512k -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
